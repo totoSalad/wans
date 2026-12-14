@@ -1,0 +1,208 @@
+{
+  "agents": [
+    {
+      "id": "planner",
+      "name": "方案架构师",
+      "color": "advisor",
+      "harness": "antigravity",
+      "model": "gemini-pro-orchestrator-neon",
+      "permission": "read_only",
+      "skills": "prd",
+      "prompt_file": "prompts/planner.md"
+    },
+    {
+      "id": "engineer",
+      "name": "主程",
+      "color": "lead",
+      "harness": "antigravity",
+      "model": "gemini-4-hydrogen-high",
+      "permission": "workspace_write",
+      "skills": "",
+      "prompt_file": "prompts/engineer.md"
+    },
+    {
+      "id": "reviewer",
+      "name": "代码审查官",
+      "color": "review",
+      "harness": "codex",
+      "model": "gpt-6.2-astra",
+      "permission": "read_only",
+      "prompt_file": "prompts/reviewer.md",
+      "skills": ""
+    },
+    {
+      "id": "git",
+      "name": "Git 管家",
+      "color": "git",
+      "harness": "dsh",
+      "model": "deepseek-flash",
+      "permission": "workspace_write",
+      "prompt_file": "prompts/git.md",
+      "skills": "",
+      "priced": false,
+      "priceIn": 0,
+      "priceCache": 0,
+      "priceOut": 0
+    }
+  ],
+  "templates": [
+    {
+      "id": "standard",
+      "name": "复杂需求研发",
+      "budget": 40,
+      "steps": [
+        {
+          "title": "需求分析",
+          "type": "agent",
+          "agent": "planner",
+          "collaborators": [],
+          "delegate_limit": 2,
+          "prompt": "",
+          "inputs": [],
+          "outputs": [
+            "需求文档.md"
+          ],
+          "diff": false,
+          "reject": 0,
+          "timeout": 20
+        },
+        {
+          "title": "方案审批",
+          "type": "human_approval",
+          "agent": "",
+          "collaborators": [],
+          "delegate_limit": 0,
+          "prompt": "",
+          "inputs": [],
+          "outputs": [],
+          "diff": false,
+          "reject": 0,
+          "timeout": 20
+        },
+        {
+          "title": "执行",
+          "type": "agent",
+          "agent": "engineer",
+          "collaborators": [],
+          "delegate_limit": 2,
+          "prompt": "",
+          "inputs": [
+            "需求文档.md"
+          ],
+          "outputs": [],
+          "diff": false,
+          "reject": 0,
+          "timeout": 20
+        },
+        {
+          "title": "Code Review",
+          "type": "agent",
+          "agent": "reviewer",
+          "collaborators": [
+            "engineer"
+          ],
+          "delegate_limit": 2,
+          "prompt": "审查当前代码 Diff 与需求文档的一致性、正确性和边界处理。若发现需要修改的问题，先在正文中按严重程度列出问题与修改要求，并通过 delegate 委派主程（engineer）在当前分支修改并验证；收到主程修复汇报后结合最新 Diff 复核，直至无阻塞问题再推进到下一节点。若达到委派上限后仍有未解决的阻塞问题，留在当前节点说明剩余风险等待人工介入。",
+          "inputs": [
+            "需求文档.md"
+          ],
+          "outputs": [],
+          "diff": true,
+          "reject": 0,
+          "timeout": 20
+        },
+        {
+          "title": "人工验收",
+          "type": "human_approval",
+          "agent": "",
+          "collaborators": [],
+          "delegate_limit": 0,
+          "prompt": "",
+          "inputs": [],
+          "outputs": [],
+          "diff": false,
+          "reject": 2,
+          "timeout": 20
+        },
+        {
+          "title": "代码提交与交付",
+          "type": "agent",
+          "agent": "git",
+          "collaborators": [],
+          "delegate_limit": 2,
+          "prompt": "1. 默认先检查工作区与当前分支，将本需求尚未提交的改动按语义化规范完成 git commit（若此前已全部提交，则核对本任务的 commit 列表）。\n2. 汇报提交摘要（SHA 与标题）、当前分支及工作区状态后，不要附带 ---system response---，直接停留在当前节点待命，等待用户确认后续操作（例如：仅保留在当前分支、推送当前分支，或将本次需求的 commit 逐个迁移到指定目标分支）。\n3. 收到用户确认要合并到目标分支时，禁止直接 git merge，必须使用 git cherry-pick 按顺序逐个将本次需求的 commit 迁移到目标分支（独立工作区模式下在项目主仓库执行 git -C <项目主仓库> 操作，不要切换或删除当前 worktree）；推送亦须在用户确认后执行。\n4. 完成用户指示的操作后，汇报最终结果与分支状态并继续停留在当前节点待命（不要附带 ---system response---，除非用户明确指示结束流程）：独立工作区模式下等待用户后续指令或手动关闭任务（关闭时将删除 worktree 与临时分支）；当前分支模式下等待用户后续指令或手动关闭任务（关闭时默认保留分支）。",
+          "inputs": [],
+          "outputs": [],
+          "diff": false,
+          "reject": 0,
+          "timeout": 20
+        }
+      ]
+    },
+    {
+      "id": "a7bc718660",
+      "name": "小需求研发流",
+      "steps": [
+        {
+          "title": "执行",
+          "type": "agent",
+          "agent": "engineer",
+          "collaborators": [],
+          "prompt": "",
+          "diff": false,
+          "reject": 0,
+          "timeout": 20,
+          "inputs": [
+            "需求文档.md"
+          ],
+          "outputs": [],
+          "delegate_limit": 2
+        },
+        {
+          "title": "Code Review",
+          "type": "agent",
+          "agent": "reviewer",
+          "collaborators": [
+            "engineer"
+          ],
+          "prompt": "审查当前代码 Diff 与需求文档的一致性、正确性和边界处理。若发现需要修改的问题，先在正文中按严重程度列出问题与修改要求，并通过 delegate 委派主程（engineer）在当前分支修改并验证；收到主程修复汇报后结合最新 Diff 复核，直至无阻塞问题再推进到下一节点。若达到委派上限后仍有未解决的阻塞问题，留在当前节点说明剩余风险等待人工介入。",
+          "diff": true,
+          "reject": 0,
+          "timeout": 20,
+          "inputs": [
+            "需求文档.md"
+          ],
+          "outputs": [],
+          "delegate_limit": 2
+        },
+        {
+          "title": "人工验收",
+          "type": "human_approval",
+          "agent": "",
+          "collaborators": [],
+          "prompt": "",
+          "diff": false,
+          "reject": 0,
+          "timeout": 20,
+          "inputs": [],
+          "outputs": [],
+          "delegate_limit": 0
+        },
+        {
+          "title": "代码提交与交付",
+          "type": "agent",
+          "agent": "git",
+          "collaborators": [],
+          "prompt": "1. 默认先检查工作区与当前分支，将本需求尚未提交的改动按语义化规范完成 git commit（若此前已全部提交，则核对本任务的 commit 列表）。\n2. 汇报提交摘要（SHA 与标题）、当前分支及工作区状态后，不要附带 ---system response---，直接停留在当前节点待命，等待用户确认后续操作（例如：仅保留在当前分支、推送当前分支，或将本次需求的 commit 逐个迁移到指定目标分支）。\n3. 收到用户确认要合并到目标分支时，禁止直接 git merge，必须使用 git cherry-pick 按顺序逐个将本次需求的 commit 迁移到目标分支（独立工作区模式下在项目主仓库执行 git -C <项目主仓库> 操作，不要切换或删除当前 worktree）；推送亦须在用户确认后执行。\n4. 完成用户指示的操作后，汇报最终结果与分支状态并继续停留在当前节点待命（不要附带 ---system response---，除非用户明确指示结束流程）：独立工作区模式下等待用户后续指令或手动关闭任务（关闭时将删除 worktree 与临时分支）；当前分支模式下等待用户后续指令或手动关闭任务（关闭时默认保留分支）。",
+          "diff": false,
+          "reject": 0,
+          "timeout": 20,
+          "inputs": [],
+          "outputs": [],
+          "delegate_limit": 2
+        }
+      ],
+      "budget": 40
+    }
+  ]
+}

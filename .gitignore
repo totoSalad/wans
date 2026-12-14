@@ -1,0 +1,11 @@
+.wans/
+__pycache__/
+*.pyc
+.impeccable/
+node_modules/
+build/
+dist/
+.DS_Store
+.env
+.env.*
+*.sqlite*

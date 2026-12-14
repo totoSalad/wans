@@ -1,0 +1,40 @@
+{
+  "name": "wans",
+  "productName": "Wans",
+  "version": "0.1.0",
+  "description": "Wans 本地研发工作台",
+  "private": true,
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist:mac": "node scripts/build-daemon.cjs && electron-builder --mac dir"
+  },
+  "devDependencies": {
+    "electron": "44.9.0",
+    "electron-builder": "26.0.12"
+  },
+  "build": {
+    "appId": "local.wans.desktop",
+    "productName": "Wans",
+    "files": [
+      "desktop/*.cjs"
+    ],
+    "extraResources": [
+      {
+        "from": "build/sidecar/wans-daemon",
+        "to": "daemon"
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "icon": "desktop/Wans.icns",
+      "identity": null
+    },
+    "electronDist": "node_modules/electron/dist",
+    "afterPack": "scripts/sign-local-mac.cjs"
+  },
+  "dependencies": {
+    "dompurify": "3.5.1",
+    "marked": "18.4.0"
+  }
+}

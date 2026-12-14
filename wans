@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+import argparse
+import json
+import os
+import platform
+import sys
+from pathlib import Path
+from urllib.request import Request,urlopen
+if sys.argv[1:3] == ['artifact', 'write']:
+    from wans_app.artifact_writer import cli
+    cli(sys.argv[3:])
+    sys.exit(0)
+
+if sys.argv[1:2] == ['jump']:
+    from wans_app.routing import jump_cli
+    jump_cli(sys.argv[2:])
+    sys.exit(0)
+
+from wans_app.server import serve
+
+parser=argparse.ArgumentParser(description='Wans 本地研发工作台')
+parser.add_argument('command',nargs='?',default='start',choices=['start','ui','status','workspace'])
+parser.add_argument('action',nargs='?',choices=['list','clean'])
+parser.add_argument('id',nargs='?')
+parser.add_argument('--port',type=int,default=int(os.getenv('WANS_PORT',4388)))
+parser.add_argument('--data',default=os.getenv('WANS_DATA',str(Path(__file__).resolve().parent/'.wans')))
+args=parser.parse_args()
+if args.command=='ui':
+    root=Path(__file__).resolve().parent
+    bundle=root/'dist'/('mac-arm64' if platform.machine()=='arm64' else 'mac')/'Wans.app'
+    if sys.platform=='darwin' and bundle.is_dir():
+        os.execl('/usr/bin/open','open',str(bundle))
+    if not (root/'node_modules'/'electron').is_dir():
+        parser.exit(1,'请先运行 npm ci 安装 Electron，或打开已打包的 Wans.app。\n')
+    os.chdir(root)
+    os.execvp('npm',['npm','start'])
+elif args.command=='start': serve(args.data,args.port)
+else:
+    root=f'http://127.0.0.1:{args.port}/api/'
+    if args.command=='workspace' and args.action=='clean':
+        if not args.id: parser.error('请指定要清理的 Issue 编号')
+        req=Request(root+'close',data=json.dumps(dict(id=args.id)).encode(),headers={'X-Wans':'local'})
+    else: req=root+('state' if args.command=='status' else 'workspaces')
+    try:
+        data=json.load(urlopen(req,timeout=30))
+        if args.command=='status': data=dict(active=data['active'],paused=data['paused'],jobs=data['jobs'])
+        print(json.dumps(data,ensure_ascii=False,indent=2))
+    except OSError as err: parser.exit(1,str(err)+'\n')
